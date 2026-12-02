@@ -2,7 +2,7 @@
 @section('content')
 <div class="page-intro reports-intro">
     <div>
-        <span class="eyebrow">DECISION CENTER / 04</span>
+        <span class="eyebrow">DECISION CENTER / 05</span>
         <h2>Материалы для решений</h2>
         <p>Подготовьте документ и презентацию по текущим данным, прогнозному диапазону и состоянию запасов.</p>
     </div>

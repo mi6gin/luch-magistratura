@@ -636,8 +636,11 @@ def forecast_product(
 
     stale_days = max((today - last_sale).days, 0)
     if stale_days > STALE_AFTER_DAYS:
+        mod100 = stale_days % 100
+        mod10 = stale_days % 10
+        day_word = "день" if mod10 == 1 and mod100 != 11 else ("дня" if 2 <= mod10 <= 4 and not 12 <= mod100 <= 14 else "дней")
         warnings.append(
-            f"Данные о продажах устарели на {stale_days} дней (последняя дата: {last_sale.date().isoformat()})."
+            f"Данные о продажах устарели на {stale_days} {day_word} (последняя дата: {last_sale.date().isoformat()})."
         )
     if profile.get("promo_samples", 0) < 3:
         warnings.append("Промо-эффект принят нейтральным: недостаточно фактических промо-наблюдений.")

@@ -1179,6 +1179,7 @@
             localStorage.setItem(branchStorageKey('last-report'), JSON.stringify(stored));
             const count = renderReportResult(stored);
             if (status) status.textContent = count === 1 ? 'Документ готов' : `${count} файла готовы`;
+            document.querySelector('.report-history')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             if (warnings.length) {
                 notifyWarnings(warnings, 'Файлы готовы с предупреждением');
             } else {

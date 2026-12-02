@@ -23,6 +23,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rules\Password;
 use InvalidArgumentException;
@@ -228,6 +229,7 @@ class ApiController extends Controller
 
         $adaptation = null;
         $adaptationWarning = null;
+        Cache::forget($this->riskCountCacheKey());
         $plan = $this->ml->planning();
         if (($plan['success'] ?? true) !== false && ! isset($plan['error'])) {
             $adaptation = $this->modelHealth->record($plan, 'excel_import', $data['file_name']);
@@ -350,7 +352,8 @@ class ApiController extends Controller
 
     public function aiBriefing(): JsonResponse
     {
-        $critical = WarehouseStock::where('branch_id', $this->branches->id())->where('current_quantity', '<', 50)->count();
+        $fallback = WarehouseStock::where('branch_id', $this->branches->id())->where('current_quantity', '<', 50)->count();
+        $critical = $this->criticalRiskCount($fallback);
         $message = "Контур SAFE активен. {$critical} товаров в зоне риска. ";
         $message .= now()->month === 3
             ? 'Отмечен сезонный календарный фактор: проверьте диапазон q10-q90.'
@@ -422,7 +425,7 @@ class ApiController extends Controller
 
         return response()->json([
             'total_value' => round($total, 2),
-            'critical_count' => $critical,
+            'critical_count' => $this->criticalRiskCount($critical),
             'model_status' => 'SAFE',
             'categories' => collect($categories)->map(fn ($value, $category) => [
                 'category' => $category,
@@ -455,6 +458,7 @@ class ApiController extends Controller
             ['branch_id' => $this->branches->id(), 'product_id' => $data['product_id']],
             ['current_quantity' => $data['quantity']],
         );
+        Cache::forget($this->riskCountCacheKey());
 
         return response()->json(['success' => true]);
     }
@@ -525,6 +529,29 @@ class ApiController extends Controller
         $failed = array_key_exists('error', $result) || ($result['success'] ?? true) === false;
 
         return response()->json($result, $failed ? 502 : 200);
+    }
+
+    private function riskCountCacheKey(): string
+    {
+        return 'rayventory:risk-count:branch:'.$this->branches->id();
+    }
+
+    private function criticalRiskCount(int $fallback): int
+    {
+        $cached = Cache::get($this->riskCountCacheKey());
+        if (is_int($cached)) {
+            return $cached;
+        }
+        $plan = $this->ml->planning();
+        $atRisk = $plan['portfolio']['at_risk_skus'] ?? null;
+        if (is_numeric($atRisk)) {
+            $count = max((int) $atRisk, 0);
+            Cache::put($this->riskCountCacheKey(), $count, now()->addSeconds(15));
+
+            return $count;
+        }
+
+        return $fallback;
     }
 
     private function enrichedPurchasePlan(): array
