@@ -168,11 +168,14 @@ class ApiController extends Controller
             'password' => ['required', 'string', 'max:128', 'confirmed', Password::min(12)->mixedCase()->letters()->numbers()->symbols()],
         ]);
         $request->user()->update(['password' => $data['password']]);
-        Auth::logoutOtherDevices($data['current_password']);
+        Auth::logoutOtherDevices($data['password']);
         $request->session()->regenerate();
         $request->session()->regenerateToken();
 
-        return response()->json(['success' => true]);
+        return response()->json([
+            'success' => true,
+            'csrf_token' => csrf_token(),
+        ]);
     }
 
     public function inventoryTemplate(Request $request): BinaryFileResponse

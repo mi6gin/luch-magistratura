@@ -83,7 +83,57 @@ class MlBridge
             return ['error' => 'Invalid output format from ML engine'];
         }
 
+        if ($action === 'simulate' && ! $this->hasValidSimulationContract($result)) {
+            report(new RuntimeException('ML engine returned invalid simulation quantiles'));
+
+            return ['error' => 'Invalid forecast contract from ML engine'];
+        }
+
         return $result;
+    }
+
+    private function hasValidSimulationContract(array $result): bool
+    {
+        $hasForecastField = array_key_exists('demand', $result)
+            || array_key_exists('q10', $result)
+            || array_key_exists('q90', $result)
+            || array_key_exists('dates', $result);
+        if (! $hasForecastField) {
+            return true;
+        }
+        if (
+            ! array_key_exists('demand', $result)
+            || ! array_key_exists('q10', $result)
+            || ! array_key_exists('q90', $result)
+        ) {
+            return false;
+        }
+        if (! is_array($result['demand']) || ! is_array($result['q10']) || ! is_array($result['q90'])) {
+            return false;
+        }
+        $horizon = count($result['demand']);
+        if ($horizon === 0 || count($result['q10']) !== $horizon || count($result['q90']) !== $horizon) {
+            return false;
+        }
+        for ($index = 0; $index < $horizon; $index++) {
+            $low = $result['q10'][$index] ?? null;
+            $mid = $result['demand'][$index] ?? null;
+            $high = $result['q90'][$index] ?? null;
+            if (! is_numeric($low) || ! is_numeric($mid) || ! is_numeric($high)) {
+                return false;
+            }
+            $lowVal = (float) $low;
+            $midVal = (float) $mid;
+            $highVal = (float) $high;
+            if (! is_finite($lowVal) || ! is_finite($midVal) || ! is_finite($highVal)) {
+                return false;
+            }
+            if ($lowVal < 0 || $midVal < 0 || $highVal < 0 || $lowVal > $midVal + 1e-6 || $midVal > $highVal + 1e-6) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private function lastJsonLine(string $output): ?array

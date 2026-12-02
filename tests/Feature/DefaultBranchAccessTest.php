@@ -30,6 +30,8 @@ class DefaultBranchAccessTest extends TestCase
         $this->getJson('/api/stock', ['X-Branch-ID' => '1'])->assertForbidden();
         $this->getJson('/api/stock')->assertOk()->assertExactJson([]);
         $this->postJson('/api/stock/update', ['product_id' => 1, 'quantity' => 10])->assertForbidden();
+        $this->post('/logout')->assertRedirect('/login');
+        $this->assertGuest();
     }
 
     public function test_default_branch_skips_inactive_memberships_and_is_deterministic(): void

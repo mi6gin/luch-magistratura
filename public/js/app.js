@@ -2,7 +2,16 @@
     const root = document.documentElement;
     const page = document.body.dataset.page;
     let activeBranchId = Number(localStorage.getItem('rayventory-branch-id')) || null;
-    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    let csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    const syncCsrfToken = nextToken => {
+        if (!nextToken) return;
+        csrfToken = nextToken;
+        const meta = document.querySelector('meta[name="csrf-token"]');
+        if (meta) meta.content = nextToken;
+        document.querySelectorAll('input[name="_token"]').forEach(input => {
+            input.value = nextToken;
+        });
+    };
     const branchStorageKey = name => `rayventory-branch-${activeBranchId || 'default'}-${name}`;
     const savedTheme = localStorage.getItem('rayventory-theme')
         || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
@@ -1459,11 +1468,12 @@
     document.querySelector('#password-change-form')?.addEventListener('submit', async event => {
         event.preventDefault();
         try {
-            await api('account/password', { method: 'POST', body: JSON.stringify({
+            const result = await api('account/password', { method: 'POST', body: JSON.stringify({
                 current_password: document.querySelector('#current-password').value,
                 password: document.querySelector('#new-password').value,
                 password_confirmation: document.querySelector('#new-password-confirmation').value,
             }) });
+            if (result?.csrf_token) syncCsrfToken(result.csrf_token);
             event.target.reset();
             toast('Пароль обновлён');
         } catch (error) { toast(error.message, 'error'); }

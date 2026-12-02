@@ -81,6 +81,13 @@ class ApplicationTest extends TestCase
         $created = User::where('email', 'strong@example.test')->firstOrFail();
         $this->assertTrue(Hash::check('Reliable#Pass123', $created->password));
         $this->assertStringStartsWith('$argon2id$', $created->password);
+
+        $this->actingAs($created)->postJson('/api/account/password', [
+            'current_password' => 'Reliable#Pass123',
+            'password' => 'Updated#Pass456',
+            'password_confirmation' => 'Updated#Pass456',
+        ])->assertOk()->assertJsonPath('success', true);
+        $this->assertTrue(Hash::check('Updated#Pass456', $created->fresh()->password));
     }
 
     public function test_successful_mutation_is_audited(): void

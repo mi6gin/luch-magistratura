@@ -47,7 +47,9 @@ def train_model(name: str, train, validation, output_dir: Path, config: Training
     torch, _ = require_torch()
     torch.manual_seed(config.seed)
     np.random.seed(config.seed)
-    device = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
+    device = torch.device(
+        "cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu")
+    )
     model = build_model(name, train[0].shape[-1], config.history_days, config.horizon_days, config.hidden_size).to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=config.learning_rate)
     train_loader = _loader(train, config.batch_size, True, config.seed)

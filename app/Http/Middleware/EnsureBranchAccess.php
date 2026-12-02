@@ -24,8 +24,15 @@ class EnsureBranchAccess
         if (! in_array($request->method(), ['GET', 'HEAD', 'OPTIONS'], true)) {
             $role = $user->roleForBranch($this->branches->id());
             $purchaserAction = $request->is('api/purchase-plan/export');
+            $analyticalAction = $request->is('api/simulate') || $request->is('api/generate-report');
             $personalAction = $request->is('api/account/password');
-            abort_if(! $personalAction && ($role === 'viewer' || ($role === 'purchaser' && ! $purchaserAction)), 403, 'Недостаточно прав для изменения данных.');
+            abort_if(
+                ! $personalAction
+                && ! $analyticalAction
+                && ($role === 'viewer' || ($role === 'purchaser' && ! $purchaserAction)),
+                403,
+                'Недостаточно прав для изменения данных.',
+            );
         }
 
         return $next($request);

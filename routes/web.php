@@ -8,6 +8,7 @@ Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthController::class, 'form'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
 });
+Route::middleware('auth')->post('/logout', [AuthController::class, 'logout'])->name('logout');
 Route::middleware(['auth', 'branch.access'])->group(function (): void {
     Route::view('/', 'pages.dashboard')->name('dashboard');
     Route::view('/inventory', 'pages.inventory')->name('inventory');
@@ -22,5 +23,4 @@ Route::middleware(['auth', 'branch.access'])->group(function (): void {
         ->name('inventory.template');
     Route::get('download/reports/{filename}', [ApiController::class, 'downloadReport'])
         ->where('filename', '[^/]+');
-    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 });
